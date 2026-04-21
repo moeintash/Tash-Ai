@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tash AI — Intelligence Redefined</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <style>
 :root {
   --ink: #0a0a0f;
@@ -33,6 +33,40 @@ body{
   font-weight:400;
   overflow-x:hidden;
   cursor:none;
+}
+
+/* ORBITRON NEON */
+.neon-orbitron {
+  font-family: 'Orbitron', monospace !important;
+  font-weight: 900;
+  text-shadow:
+    0 0 8px rgba(124,92,252,0.9),
+    0 0 22px rgba(124,92,252,0.6),
+    0 0 55px rgba(124,92,252,0.3),
+    0 0 100px rgba(124,92,252,0.12);
+  letter-spacing: 0.04em;
+}
+.logo-orb {
+  font-family: 'Orbitron', monospace !important;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 10px rgba(245,166,35,.9), 0 0 28px rgba(245,166,35,.5);
+  letter-spacing: 0.08em;
+}
+
+/* 3D BRAIN CANVAS */
+#brain-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.85;
+}
+#hero > *:not(#brain-canvas):not(.hero-bg):not(.hero-grid) {
+  position: relative;
+  z-index: 3;
 }
 
 /* CURSOR */
@@ -384,7 +418,7 @@ footer{
 
 <!-- NAV -->
 <nav>
-  <a href="index.html" class="logo"><span class="logo-dot"></span>Tash AI</a>
+  <a href="index.html" class="logo"><span class="logo-dot"></span><span class="logo-orb">Tash AI</span></a>
   <ul class="nav-links">
     <li><a href="#products" data-en="Products" data-es="Productos">Products</a></li>
     <li><a href="#how" data-en="How it works" data-es="Cómo funciona">How it works</a></li>
@@ -401,10 +435,11 @@ footer{
 
 <!-- HERO -->
 <section id="hero">
+  <canvas id="brain-canvas"></canvas>
   <div class="hero-bg"></div>
   <div class="hero-grid"></div>
   <div class="hero-badge"><span class="badge-dot"></span><span data-en="10 AI Products · Launching Now" data-es="10 Productos de IA · Disponibles Ahora">10 AI Products · Launching Now</span></div>
-  <h1 data-en="Build Smarter<br>with <span class='gradient'>Tash AI</span>" data-es="Construye Más<br>Inteligente con <span class='gradient'>Tash AI</span>">Build Smarter<br>with <span class="gradient">Tash AI</span></h1>
+  <h1 class="neon-orbitron" data-en="Build Smarter<br>with <span class='gradient'>Tash AI</span>" data-es="Construye Más<br>Inteligente con <span class='gradient'>Tash AI</span>">Build Smarter<br>with <span class="gradient">Tash AI</span></h1>
   <p class="hero-sub" data-en="A complete suite of AI-powered tools for chatbots, social media, content creation, and code. Everything your business needs — in one platform." data-es="Una suite completa de herramientas de IA para chatbots, redes sociales, creación de contenido y código. Todo lo que tu negocio necesita — en una plataforma.">A complete suite of AI-powered tools for chatbots, social media, content creation, and code. Everything your business needs — in one platform.</p>
   <div class="hero-actions">
     <button class="btn-a" data-en="Explore Products →" data-es="Explorar Productos →" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Explore Products →</button>
@@ -642,7 +677,140 @@ footer{
 </footer>
 
 <script>
-// Cursor
+// ============ 3D NEURAL BRAIN ============
+(function() {
+  const canvas = document.getElementById('brain-canvas');
+  const ctx = canvas.getContext('2d');
+
+  function resize() {
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // 120 nodes on a sphere
+  const N = 120;
+  const nodes = [];
+  for (let i = 0; i < N; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi   = Math.acos(2 * Math.random() - 1);
+    const r     = 170 + (Math.random() - 0.5) * 80;
+    nodes.push({
+      ox: r * Math.sin(phi) * Math.cos(theta),
+      oy: r * Math.sin(phi) * Math.sin(theta),
+      oz: r * Math.cos(phi),
+      x: 0, y: 0,
+      pulse: Math.random() * Math.PI * 2,
+      speed: 0.008 + Math.random() * 0.018,
+      active: false
+    });
+  }
+
+  // Precompute connections (dist < 95)
+  const links = [];
+  for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) {
+      const dx = nodes[i].ox - nodes[j].ox;
+      const dy = nodes[i].oy - nodes[j].oy;
+      const dz = nodes[i].oz - nodes[j].oz;
+      const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+      if (d < 95) links.push({ i, j, d });
+    }
+  }
+
+  let rotY = 0, rotX = 0.25;
+
+  function project(x, y, z) {
+    const fov = 700;
+    const cx  = canvas.width  / 2;
+    const cy  = canvas.height / 2;
+    const sc  = fov / (fov + z + 300);
+    return { px: cx + x * sc, py: cy + y * sc, sc };
+  }
+
+  function drawBrain(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    rotY += 0.004;
+
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+    // Transform all nodes
+    const T = nodes.map(n => {
+      let x = n.ox * cosY - n.oz * sinY;
+      let z = n.ox * sinY + n.oz * cosY;
+      let y = n.oy * cosX - z * sinX;
+          z = n.oy * sinX + z * cosX;
+      const p = project(x, y, z);
+      n.x = p.px; n.y = p.py;
+      n.pulse += n.speed;
+      n.active = Math.sin(n.pulse) > 0.65;
+      return { ...p, depth: z };
+    });
+
+    // Draw links
+    links.forEach(({ i, j, d }) => {
+      const ni = nodes[i], nj = nodes[j];
+      const alpha = (1 - d / 95) * 0.28;
+      const isHot = ni.active || nj.active;
+
+      ctx.beginPath();
+      ctx.moveTo(ni.x, ni.y);
+      ctx.lineTo(nj.x, nj.y);
+
+      if (isHot) {
+        // Purple pulse on active connections
+        ctx.strokeStyle = `rgba(124,92,252,${alpha * 2.2})`;
+        ctx.lineWidth = 1.4;
+      } else {
+        ctx.strokeStyle = `rgba(245,166,35,${alpha * 0.45})`;
+        ctx.lineWidth = 0.6;
+      }
+      ctx.stroke();
+    });
+
+    // Draw nodes — sorted back-to-front
+    const sorted = nodes.map((n, idx) => ({ n, depth: T[idx].depth }))
+                        .sort((a, b) => a.depth - b.depth);
+
+    sorted.forEach(({ n }) => {
+      const glow = (Math.sin(n.pulse) + 1) / 2;
+
+      if (n.active) {
+        // Purple glow halo
+        const haloR = 6 + glow * 10;
+        const halo  = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, haloR * 3);
+        halo.addColorStop(0,   `rgba(191,0,255,${0.6 * glow})`);
+        halo.addColorStop(0.4, `rgba(124,92,252,${0.3 * glow})`);
+        halo.addColorStop(1,   'transparent');
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, haloR * 3, 0, Math.PI * 2);
+        ctx.fillStyle = halo;
+        ctx.fill();
+
+        // Bright violet core
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, haloR * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(220,140,255,${0.85 + glow * 0.15})`;
+        ctx.fill();
+      } else {
+        // Dim amber resting node
+        const r = 1.5 + glow * 1.2;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(245,166,35,${0.25 + glow * 0.35})`;
+        ctx.fill();
+      }
+    });
+
+    requestAnimationFrame(drawBrain);
+  }
+
+  requestAnimationFrame(drawBrain);
+})();
+
+
 const cur=document.getElementById('cur'),curR=document.getElementById('curR');
 let mx=0,my=0,rx=0,ry=0;
 document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
